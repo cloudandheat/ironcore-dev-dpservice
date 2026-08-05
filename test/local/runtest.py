@@ -24,8 +24,20 @@ class TestSuite:
 
 
 def queryDpService(dpservice, arg):
-	return subprocess.check_output([dpservice, '--no-pci', '--no-huge', '--', arg],
-								   stderr=subprocess.DEVNULL).decode('utf8').strip()
+	cmd = [dpservice, '--no-pci', '--no-huge', '--vdev=crypto_aesni_mb0', '--', arg]
+	print(f"execute {" ".join(cmd)}")
+	result = subprocess.run(
+		cmd,
+		stdout=subprocess.PIPE,
+		stderr=subprocess.PIPE,
+		text=True
+	)
+
+	if result.returncode != 0:
+		print(f"error: {result.stderr}")
+		return RuntimeError(f"{dpservice} failed with: {result.stderr.strip()}")
+
+	return result.stdout.strip()
 
 def testDpService(build_path, print_header):
 	global args
@@ -34,7 +46,7 @@ def testDpService(build_path, print_header):
 	dpservice = f"{build_path}/src/dpservice-bin"
 	assert os.access(dpservice, os.X_OK), \
 		"Provided directory does not contain a runnable dpservice binary"
-
+	
 	# Verify dpservice-cli
 	grpc_client = GrpcClient(build_path)
 
@@ -56,6 +68,9 @@ def testDpService(build_path, print_header):
 		TestSuite("wcmp", "Port-redundancy tests with WCMP enabled",
 			test_args + ['--port-redundancy'], ['test_encap.py', 'test_vf_to_pf.py', 'test_virtsvc.py']),
 	]
+	# set ipsec test to own suite
+	suites.append(TestSuite("ipsec", "IPSec Tests", 
+		test_args + ['--ipsec'], ["xtratest_ipsec.py"]))
 	if not args.hw:
 		suites.append(TestSuite("ha", "High-avaliability tests",
 			test_args + ['--ha'], ['xtratest_ha.py']))

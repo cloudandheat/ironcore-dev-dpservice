@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-int ipip_encap_node_append_pf_tx(uint16_t port_id, const char *tx_node_name);
+// int ipip_encap_node_append_pf_tx(uint16_t port_id, const char *tx_node_name);
 
 #ifdef __cplusplus
 }

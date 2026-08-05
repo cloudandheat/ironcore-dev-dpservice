@@ -10,6 +10,7 @@
 #include "dp_iface.h"
 #include "dp_util.h"
 #include "monitoring/dp_monitoring.h"
+#include "dp_ipsec.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -62,6 +63,8 @@ enum dpgrpc_request_type {
 	DP_REQ_TYPE_CaptureStart,
 	DP_REQ_TYPE_CaptureStop,
 	DP_REQ_TYPE_CaptureStatus,
+	DP_REQ_TYPE_CreateSecurityAssociation,
+	DP_REQ_TYPE_DeleteSecurityAssociation,
 };
 
 // in sync with dpdk proto!
@@ -190,6 +193,21 @@ struct dpgrpc_capture_stop {
 	uint16_t		port_cnt;
 };
 
+struct dpgrpc_sec_assoc {
+	uint32_t				spi;
+	uint32_t				vni;
+	union dp_ipv6			ip6_addr;
+	char					crypt_algo[15]; //AES-GCM-256, None
+	uint8_t					crypt_key[32];
+	uint8_t					crypt_salt[4];
+	enum dp_ipsec_sa_direction direction;
+	
+};
+
+struct dpgrpc_sec_assoc_spi {
+	uint32_t				spi;
+};
+
 struct dpgrpc_request {
 	enum dpgrpc_request_type	type;
 	union {
@@ -229,6 +247,8 @@ struct dpgrpc_request {
 		struct dpgrpc_vni		vni_reset;
 		struct dpgrpc_versions	get_version;
 		struct dpgrpc_capture	capture_start;
+		struct dpgrpc_sec_assoc	add_sa;
+		struct dpgrpc_sec_assoc_spi del_sa;
 	};
 };
 

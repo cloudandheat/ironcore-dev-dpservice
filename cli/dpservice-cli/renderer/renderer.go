@@ -207,6 +207,8 @@ func (t defaultTableConverter) ConvertToTable(v any) (*TableData, error) {
 		return t.captureStopTable(*obj)
 	case *api.CaptureStatus:
 		return t.captureStatusTable(*obj)
+	case *api.SecurityAssociation:
+		return t.securityAssociationTable(*obj)
 	default:
 		return nil, fmt.Errorf("unsupported type %T", v)
 	}
@@ -503,6 +505,17 @@ func (t defaultTableConverter) captureStatusTable(captureStatus api.CaptureStatu
 			captureStatus.Spec.Config.UdpSrcPort, captureStatus.Spec.Config.UdpDstPort,
 			pfInterfaces, vfInterfaces}
 	}
+
+	return &TableData{
+		Headers: headers,
+		Columns: columns,
+	}, nil
+}
+
+func (t defaultTableConverter) securityAssociationTable(sa api.SecurityAssociation) (*TableData, error) {
+	headers := []any{""}
+
+	columns := make([][]any, 1)
 
 	return &TableData{
 		Headers: headers,

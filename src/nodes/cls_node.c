@@ -1,12 +1,15 @@
 // SPDX-FileCopyrightText: 2023 SAP SE or an SAP affiliate company and IronCore contributors
 // SPDX-License-Identifier: Apache-2.0
 
+#include <netinet/in.h>
 #include <rte_common.h>
 #include <rte_ethdev.h>
 #include <rte_graph.h>
 #include <rte_arp.h>
 #include <rte_graph_worker.h>
+#include <rte_hexdump.h>
 #include <rte_mbuf.h>
+#include <rte_mbuf_ptype.h>
 #include "dp_error.h"
 #include "dp_mbuf_dyn.h"
 #include "nodes/common_node.h"
@@ -27,8 +30,10 @@
 	NEXT(CLS_NEXT_ARP, "arp") \
 	NEXT(CLS_NEXT_IPV6_ND, "ipv6_nd") \
 	NEXT(CLS_NEXT_CONNTRACK, "conntrack") \
-	NEXT(CLS_NEXT_IPIP_DECAP, "ipip_decap") \
+	NEXT(CLS_NEXT_IPSEC_DECRYPT, "ipsec_decrypt") \
+	//NEXT(CLS_NEXT_IPIP_DECAP, "ipip_decap") 
 	VIRTSVC_NEXT(NEXT)
+	
 
 DP_NODE_REGISTER(CLS, cls, NEXT_NODES);
 
@@ -129,10 +134,10 @@ static __rte_always_inline rte_edge_t get_next_index(__rte_unused struct rte_nod
 	struct dp_virtsvc *virtsvc;
 #endif
 
-	if (unlikely((m->packet_type & RTE_PTYPE_L2_MASK) != RTE_PTYPE_L2_ETHER))
+	if (unlikely((m->packet_type & RTE_PTYPE_L2_MASK) != RTE_PTYPE_L2_ETHER)) //so we assume that l2 is always ethernet
 		return CLS_NEXT_DROP;
 
-	l3_type = m->packet_type & RTE_PTYPE_L3_MASK;
+	l3_type = m->packet_type & RTE_PTYPE_L3_MASK; //then we get the l3 type from the packet as written there by the rx driver
 	ether_hdr = rte_pktmbuf_mtod(m, struct rte_ether_hdr *);
 
 	// connected nodes need dp_flow structure (call cannot fail)
@@ -151,7 +156,7 @@ static __rte_always_inline rte_edge_t get_next_index(__rte_unused struct rte_nod
 		return CLS_NEXT_DROP;
 
 	if (RTE_ETH_IS_IPV4_HDR(l3_type)) {
-		if (port->is_pf)
+		if (port->is_pf)				//ipv4 can not come from physical ports apparently
 			return CLS_NEXT_DROP;
 #ifdef ENABLE_VIRTSVC
 		if (virtsvc_present) {
@@ -162,15 +167,15 @@ static __rte_always_inline rte_edge_t get_next_index(__rte_unused struct rte_nod
 			}
 		}
 #endif
-		df->l3_type = ntohs(ether_hdr->ether_type);
-		df->l3_payload_length = rte_pktmbuf_pkt_len(m) - (uint32_t)sizeof(struct rte_ether_hdr);
+		df->l3_type = ntohs(ether_hdr->ether_type); //eth header value is accepted as l3 type - makes sense
+		df->l3_payload_length = rte_pktmbuf_pkt_len(m) - (uint32_t)sizeof(struct rte_ether_hdr); //l3 payload including l3 header
 		return CLS_NEXT_CONNTRACK;
 	}
 
 	if (RTE_ETH_IS_IPV6_HDR(l3_type)) {
 		ipv6_hdr = (const struct rte_ipv6_hdr *)(ether_hdr + 1);
 		if (port->is_pf) {
-			if (unlikely(is_ipv6_nd(ipv6_hdr)))
+			if (unlikely(is_ipv6_nd(ipv6_hdr))) //neighbour discovery not wanted trough phys fcts
 				return CLS_NEXT_DROP;
 #ifdef ENABLE_VIRTSVC
 			if (virtsvc_present) {
@@ -186,14 +191,16 @@ static __rte_always_inline rte_edge_t get_next_index(__rte_unused struct rte_nod
 				df->l3_type = RTE_ETHER_TYPE_IPV4;
 				break;
 			case IPPROTO_IPV6:
+			case IPPROTO_ESP:						//should behave like ipv6 for now as l3 should always be ipv6
 				df->l3_type = RTE_ETHER_TYPE_IPV6;
 				break;
 			default:
 				return CLS_NEXT_DROP;
 			}
-			df->tun_info.l3_type = ntohs(ether_hdr->ether_type);
-			dp_extract_underlay_header(df, ipv6_hdr);
-			return CLS_NEXT_IPIP_DECAP;
+			df->tun_info.l3_type = ntohs(ether_hdr->ether_type); //is ipv6 tunnel
+			dp_extract_underlay_header(df, ipv6_hdr); //set tun.info to ip6_hdr->proto
+			return CLS_NEXT_IPSEC_DECRYPT;
+			//return CLS_NEXT_IPIP_DECAP;
 		} else {
 			if (is_ipv6_nd(ipv6_hdr))
 				return CLS_NEXT_IPV6_ND;

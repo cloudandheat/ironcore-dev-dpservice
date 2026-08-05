@@ -1,0 +1,101 @@
+# Build image with DPDK, etc.
+FROM --platform=${TARGETPLATFORM} debian:13-slim AS builder
+
+ARG TARGETARCH
+ARG DPDK_VER=25.11
+ARG DPDK_BUILDTYPE=release
+ARG DPSERVICE_BUILDTYPE=debug
+ARG DPSERVICE_FEATURES=""
+
+WORKDIR /workspace
+
+# Install prerequisite packages
+RUN apt-get update && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends ON \
+        libibverbs-dev \
+        libmnl-dev \
+        libnuma-dev \
+        numactl \
+        libnuma1 \
+        unzip \
+        make \
+        gcc \
+        g++ \
+        clang \
+        git \
+        ethtool \
+        pciutils \
+        procps \
+        ninja-build \
+        meson \
+        python3-pyelftools \
+        iproute2 \
+        libuuid1 \
+        uuid-dev \
+        net-tools \
+        xz-utils \
+        tar \
+        findutils \
+        jq \
+        curl \
+        build-essential \
+        pkg-config \
+        protobuf-compiler-grpc \
+        libgrpc++1.51 \
+        libgrpc++-dev \
+        libpcap0.8-dev \
+        libipsec-mb-dev
+# install packages for the tests
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ON \
+        libibverbs-dev \
+        numactl \
+        libnuma1 \
+        pciutils \
+        procps \
+        libuuid1 \
+        libgrpc++1.51 \
+        libpcap0.8-dev \
+        iproute2 \
+        udev \
+        gawk \
+        python3-pytest \
+        python3-scapy \
+        libipsec-mb-dev
+
+# Need at least Golang 1.20 which is not part of Debian-12 stable
+# Also, due to recent vulnerabilites, 1.24.13 is installed
+RUN curl -Ls https://golang.org/dl/go1.24.13.linux-${TARGETARCH}.tar.gz | tar xz -C /usr/local/
+ENV PATH="${PATH}:/usr/local/go/bin"
+
+# Download DPDK
+ADD http://fast.dpdk.org/rel/dpdk-${DPDK_VER}.tar.xz dpdk.tar.xz
+RUN tar -xJf dpdk.tar.xz
+
+ENV DPDK_DIR=/workspace/dpdk-${DPDK_VER}
+
+# Copy DPDK patches
+COPY hack/*.patch hack/
+
+RUN cd $DPDK_DIR \
+&& patch -p1 -R < ../hack/dpdk_25_11_mtu.patch \
+&& patch -p1 < ../hack/dpdk_25_11_fdb_def_rule.patch \
+&& patch -p1 < ../hack/dpdk_25_11_log.patch \
+&& patch -p1 < ../hack/dpdk_25_11_telemetry_key.patch \
+&& patch -p1 < ../hack/dpdk_25_11_no_pattern_template_validation.patch \
+&& patch -p1 < ../hack/dpdk_25_11_ethdev_conversion.patch \
+&& patch -p1 < ../hack/dpdk_25_11_allow_outer_inner_ipip.patch
+
+# Compile DPDK
+RUN cd $DPDK_DIR && meson setup -Dmax_ethports=132 -Dplatform=generic  build -Dtests=true  -Dexamples=all -Dbuildtype=$DPDK_BUILDTYPE
+RUN cd $DPDK_DIR/build && ninja
+RUN cd $DPDK_DIR/build && ninja install
+RUN ldconfig
+
+# prepare protobuf-compiler
+RUN apt-get install -y protobuf-compiler && \
+    export PATH="$PATH:$(go env GOPATH)/bin" && \
+    go install google.golang.org/protobuf/cmd/protoc-gen-go@latest && \
+    go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+
+WORKDIR /dpservice

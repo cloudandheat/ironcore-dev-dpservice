@@ -98,6 +98,14 @@
       "default": "false"
     },
     {
+      "shopt:": "ipsec",
+      "lgopt": "enable-ipsec-for-ipv6-overlay",
+      "help": "enable ipsec for ipv6 overlay connections",
+      "var": "ipsec_ipv6_overlay_enabled",
+      "type": "bool",
+      "default": "false"
+    },
+    {
       "lgopt": "no-offload",
       "help": "disable traffic offloading",
       "var": "offload_enabled",

@@ -7,6 +7,7 @@ import fcntl
 import os
 import shlex
 import subprocess
+from base64 import b64encode
 from scapy.arch import get_if_hwaddr
 
 from config import *
@@ -22,11 +23,13 @@ class DpService:
 		return spec.tap_b if self.secondary else spec.tap
 
 	def __init__(self, build_path, port_redundancy, fast_flow_timeout, secondary=False, ha=False,
-				 gdb=False, test_virtsvc=False, hardware=False, offloading=False, graphtrace=False):
+				 gdb=False, test_virtsvc=False, hardware=False, offloading=False, graphtrace=False,
+				 ipsec = False):
 		self.build_path = build_path
 		self.port_redundancy = port_redundancy
 		self.hardware = hardware
 		self.secondary = secondary
+		self.ipsec = ipsec
 
 		# HACK lock the lockfile here, so pytest is in control, not the other dpservice
 		if secondary:
@@ -47,6 +50,13 @@ class DpService:
 			self.cmd = f"gdb -x {script_path}/gdbinit --args "
 
 		self.cmd += f'{self.build_path}/src/dpservice-bin -l 0,1 --log-level=user*:8 --huge-unlink'
+
+		# running this check here and again at the end of the cmd creation as this arg is for dpdk
+		# must be set before the plain "--" that follows below
+		if self.ipsec:
+			# add flag to provide the cpu-crypto-device
+			self.cmd += ' --vdev="crypto_aesni_mb0"'
+		
 		if self.secondary:
 			self.cmd += ' --file-prefix=hatest'
 		if not self.hardware:
@@ -90,6 +100,9 @@ class DpService:
 		if test_virtsvc:
 			self.cmd += (f' --udp-virtsvc="{virtsvc_udp_virtual_ip},{virtsvc_udp_virtual_port},{virtsvc_udp_svc_ipv6},{virtsvc_udp_svc_port}"'
 						 f' --tcp-virtsvc="{virtsvc_tcp_virtual_ip},{virtsvc_tcp_virtual_port},{virtsvc_tcp_svc_ipv6},{virtsvc_tcp_svc_port}"')
+		if self.ipsec:
+			print("doing ipsec")
+			self.cmd += ' --enable-ipsec-for-ipv6-overlay'
 
 	def get_cmd(self):
 		return self.cmd
@@ -216,7 +229,6 @@ if __name__ == '__main__':
 	wait_for_port(grpc_port, 10)
 	if not args.no_init:
 		dp_service.init_ifaces(GrpcClient(args.build_path))
-
 	ret = dp_service.process.wait()
 	if ret < 0:
 		print(f"Killed with signal {-ret}")

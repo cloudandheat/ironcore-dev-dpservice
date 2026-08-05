@@ -4,6 +4,43 @@
 [![GitHub License](https://img.shields.io/static/v1?label=License&message=Apache-2.0&color=blue)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://makeapullrequest.com)
 
+## PoC Status
+The status of dpservice on this branch is a PoC to show the first integrations of IPsec in the project.  
+It is not tested in a real deployment but only via the scapy tests under `test/local`.  
+There, an `xtratest_ipsec.py` was added that uses the new functionality. `runtest.sh` should also still work.  
+All tests were done in a docker container that can be built and run as shown below.  
+Prerequisites for the container should be the same as for the testing container in the original dpservice repository.
+
+```
+#build the container
+docker build -f Dockerfile_dev -t dpservice:dev_poc .
+
+#start the container
+docker run -it --rm --privileged --mount type=bind,source=/dev/hugepages,target=/dev/hugepages --mount type=bind,source="$(pwd)",target=/dpservice -p 1337:1337 --name dpservice_dev dpservice:dev_poc bash
+
+#in the container...
+#compile the code
+meson setup build -Dbuild_dpservice_cli=true -Dbuildtype=debug --reconfigure
+ninja -C build
+
+#run the testcase
+cd test/local
+pytest-3 xtratest_ipsec.py --ipsec
+
+#running all tests should also still work
+./runtest.py
+```
+
+The tests are effectively a copy of the `test_encap.py` with the addition of using security associations to de- and encrypt packages.
+They also use the grpc interface additions to create and delete SAs in dpservice. 
+
+Currently, the functionality of the ipsec parts of the application are controlled by the config flag `enable-ipsec-for-ipv6-overlay` (Yes, the name is confusing/wrong and should end with `underlay` instead). If not set, the operations in the decrypt/encrypt nodes are skipped and the application should behave as before. Hence, the extraflag `--ipsec` for the `xtratest_ipsec.py` that sets the config flag when starting dpservice.
+
+No tests have yet been made with real connected VMs, outside of the docker container or in ironcore-in-a-box. That is still to do.  
+
+Handling the ipsec infrastructure happens in `src/ipsec.c`. Encrypting/decryption of outgoing/incoming packets is done in the graph nodes `src/nodes/ipsec_encrypt_node.c`, `src/nodes/ipsec_decrypt_node.c` which both use `src/nodes/crypto_node.c`. When the test is executed the application should generate a new `.dot` file for the created graph. The graph shows that the nodes are settled in between encap and tx for encrypt and cls and decap for decrypt. Nothing is offloaded to hardware yet, so the rte_flow parts of the application are not touched so far.  
+
+
 ## Overview
 
 Dataplane Service in short form dpservice is a L3 virtual router with basic L2 capabilites and with IP in IPv6 tunneling for the uplink traffic. It uses [SRIOV](https://en.wikipedia.org/wiki/Single-root_input/output_virtualization) based Virtual Functions as its virtual ports. A virtual machine or a bare metal machine (In case dpservice running directly on SmartNIC) can be plugged to SRIOV VFs.

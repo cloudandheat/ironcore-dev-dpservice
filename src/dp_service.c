@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <errno.h>
+#include <rte_ipsec_sad.h>
+#include <rte_mempool.h>
+#include <rte_memzone.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <stdint.h>
@@ -30,6 +33,8 @@
 #include "dpdk_layer.h"
 #include "grpc/dp_grpc_thread.h"
 #include "rte_flow/dp_rte_async_flow.h"
+#include "nodes/crypto_node.h"
+#include "dp_ipsec.h"
 
 static char **dp_argv;
 static int dp_argc;
@@ -230,14 +235,32 @@ static void free_interfaces(void)
 	// dp_multipath has no free
 }
 
+static int init_ipsec(void){
+	if(dp_conf_is_ipsec_ipv6_overlay_enabled()){
+		if(dp_conf_is_ipv6_overlay_enabled() == false){
+			//TODO - confusion, ipsec config has wrong name, should be UNDERLAY and has no connection
+			DPS_LOG_WARNING("Running IPSec Overlay encryption without enabled overlay.");
+		}
+		return dp_ipsec_init();
+	}
+	return DP_OK;
+}
+
+static int fini_ipsec(void){
+	if(dp_conf_is_ipsec_ipv6_overlay_enabled()){
+		return dp_ipsec_fini();
+	}
+	return DP_OK;
+}
+
 static inline int run_dpdk_service(void)
 {
 	int result = DP_ERROR;
-
-	if (DP_FAILED(init_interfaces())
+	//TODO - had to be started first, may stay that way when interfaces are used for offload
+	if (DP_FAILED(init_ipsec())
+		||DP_FAILED(init_interfaces())
 		|| DP_FAILED(dp_grpc_thread_start()))
 		goto end;
-
 	result = dp_dpdk_main_loop();
 
 	// Proper shutdown of gRPC server does not work
@@ -247,12 +270,19 @@ static inline int run_dpdk_service(void)
 
 end:
 	free_interfaces();
+	fini_ipsec();
 	return result;
 }
 
 static int run_service(void)
 {
 	int result;
+
+	if(dp_conf_is_ipsec_ipv6_overlay_enabled()){
+		printf("\n\npostparse - with ipsec\n\n");
+	}else{
+		printf("\n\npostparse - without ipsec\n\n");
+	}
 
 	// the lower 32 bits are the ones that are actually changing all the time, cast is fine
 	srand((unsigned int)rte_rdtsc());

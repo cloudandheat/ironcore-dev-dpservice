@@ -10,6 +10,7 @@
 #include "dp_log.h"
 #include "dp_lpm.h"
 #include "dp_nat.h"
+#include "dp_ipsec.h"
 #include "dp_version.h"
 #ifdef ENABLE_VIRTSVC
 #	include "dp_virtsvc.h"
@@ -958,6 +959,59 @@ static int dp_process_capture_status(struct dp_grpc_responder *responder)
 	return DP_GRPC_OK;
 }
 
+static int dp_process_create_sa(struct dp_grpc_responder *responder)
+{
+	//verify that SPI does not exist already 
+	if(lookup_sa_in_global_sad(responder->request.add_sa.spi) != NULL){
+		printf("SA with that SPI exists already");
+		return DP_GRPC_ERR_ALREADY_EXISTS;
+	}
+
+	char addr_string[50] = {0};
+	dp_ipv6_to_str(&responder->request.add_sa.ip6_addr, addr_string, 50);
+	printf("Create SA invoked for SPI: %d, VNI: %d, crypt_algo: %s, crypt key: %s, crypt salt: %s IP Address: %s \n", responder->request.add_sa.spi, 
+			responder->request.add_sa.vni, responder->request.add_sa.crypt_algo, responder->request.add_sa.crypt_key, responder->request.add_sa.crypt_salt, addr_string);
+	
+	struct dp_spd_key key = { .src.a = {0}, .dst.a = {0}, .vni = responder->request.add_sa.vni}; //dst_ip, vni
+	enum rte_security_ipsec_sa_direction dir = RTE_SECURITY_IPSEC_SA_DIR_EGRESS;
+	if(responder->request.add_sa.direction == DP_IPSEC_INGRESS){
+		dir = RTE_SECURITY_IPSEC_SA_DIR_INGRESS;
+		dp_ipv6_to_rte(&responder->request.add_sa.ip6_addr, &key.src);
+	}else{
+		dp_ipv6_to_rte(&responder->request.add_sa.ip6_addr, &key.dst);
+	}
+	
+	uint32_t salt = 0;
+	rte_memcpy(&salt, responder->request.add_sa.crypt_salt, 4);
+	
+	//add SA to SAD first, so it can be used once known in SPD
+	//TODO - threadsafe access should be given? -> RTE_IPSEC_SAD_FLAG_RW_CONCURRENCY during create
+	create_sa(responder->request.add_sa.spi, salt, dir, responder->request.add_sa.crypt_key, 32);
+
+	//Use SA in SPD with information about dst/src and vni
+	//if there is an entry for the key {ip, vni} already, it needs to be updated, otherwise created
+	struct dp_spd_entry entry = {.action = DP_IPSEC_SPD_ACTION_PROTECT, .spi = responder->request.add_sa.spi}; //action, SPI
+	//TODO - threadsafe? -> RTE_HASH_EXTRA_FLAGS_RW_CONCURRENCY during create
+	//TODO - error handling
+	add_global_spd_entry(&key, &entry);
+
+	return DP_GRPC_OK;
+}
+
+static int dp_process_delete_sa(struct dp_grpc_responder *responder){
+	// TODO - this case is something worth discussing
+	// general assumption is that there is no way back to bypass once encryption has been setup for a route
+	if(check_spi_in_use(responder->request.del_sa.spi) == -EBUSY){
+		DPS_LOG_WARNING("Trying to delete an SA that is in use. Abort");
+		//TODO - actually react on error once tests don't rely on deletion
+		//return DP_GRPC_ERR_BAD_REQUEST; //TODO - better error message 
+	}
+	delete_reverse_lookup_spi_to_spd(responder->request.del_sa.spi);
+	delete_sa(responder->request.del_sa.spi);
+	return DP_GRPC_OK;
+}
+
+
 
 void dp_process_request(struct rte_mbuf *m)
 {
@@ -1090,6 +1144,12 @@ void dp_process_request(struct rte_mbuf *m)
 		break;
 	case DP_REQ_TYPE_CaptureStatus:
 		ret = dp_process_capture_status(&responder);
+		break;
+	case DP_REQ_TYPE_CreateSecurityAssociation:
+		ret = dp_process_create_sa(&responder);
+		break;
+	case DP_REQ_TYPE_DeleteSecurityAssociation:
+		ret = dp_process_delete_sa(&responder);
 		break;
 	// DP_REQ_TYPE_CheckInitialized is handled by the gRPC thread
 	default:

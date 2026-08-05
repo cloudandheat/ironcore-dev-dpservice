@@ -132,6 +132,8 @@ void GRPCService::HandleRpcs()
 	new CaptureStartCall();
 	new CaptureStopCall();
 	new CaptureStatusCall();
+	new CreateSecurityAssociationCall();
+	new DeleteSecurityAssociationCall();
 
 	while (cq_->Next(&tag, &ok) && ok) {
 		call = static_cast<BaseCall*>(tag);

@@ -17,6 +17,7 @@
 | --nic-type | NICTYPE | NIC type to use | 'mellanox' (default), 'tap' or 'bluefield2' |
 | --no-stats | None | do not print periodic statistics to stdout |  |
 | --enable-ipv6-overlay | None | enable IPv6 overlay addresses |  |
+| --enable-ipsec-for-ipv6-overlay | None | enable ipsec for ipv6 overlay connections |  |
 | --no-offload | None | disable traffic offloading |  |
 | --graphtrace-loglevel | LEVEL | verbosity level of packet traversing the graph framework |  |
 | --color | MODE | output colorization mode | 'never' (default), 'always' or 'auto' |

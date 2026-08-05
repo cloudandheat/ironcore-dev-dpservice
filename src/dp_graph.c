@@ -18,6 +18,7 @@
 #include "nodes/rx_node.h"
 #include "nodes/rx_periodic_node.h"
 #include "nodes/tx_node.h"
+#include "nodes/crypto_node.h"
 #ifdef ENABLE_VIRTSVC
 #	include "nodes/virtsvc_node.h"
 #endif
@@ -110,6 +111,7 @@ static rte_graph_t dp_graph_create(unsigned int lcore_id)
 		DPS_LOG_ERR("Cannot create graph", DP_LOG_LCORE(lcore_id), DP_LOG_RET(rte_errno));
 		return RTE_GRAPH_ID_INVALID;
 	}
+	
 	if (DP_FAILED(dp_graph_export(graph_name)))
 		return RTE_GRAPH_ID_INVALID;
 
@@ -139,16 +141,21 @@ static int dp_graph_init_nodes(void)
 		// some nodes need a direct Tx connection to all PF/VF ports, add them dynamically
 		snprintf(name, sizeof(name), "tx-%u", port_id);
 		if (port->is_pf) {
-			if (DP_FAILED(ipip_encap_node_append_pf_tx(port_id, name)))
+			//temporary while decrypt lives directly behin encrypt
+			//if (DP_FAILED(ipsec_decrypt_node_append_pf_tx(port_id, name))) {
+			if (DP_FAILED(ipsec_encrypt_node_append_pf_tx(port_id, name))) {
 				return DP_ERROR;
+			}
 		} else {
 			if (DP_FAILED(arp_node_append_vf_tx(port_id, name))
 				|| DP_FAILED(dhcp_node_append_vf_tx(port_id, name))
 				|| DP_FAILED(dhcpv6_node_append_vf_tx(port_id, name))
 				|| DP_FAILED(ipv6_nd_node_append_vf_tx(port_id, name))
 				|| DP_FAILED(firewall_node_append_vf_tx(port_id, name))
-				|| DP_FAILED(rx_periodic_node_append_vf_tx(port_id, name)))
+				|| DP_FAILED(rx_periodic_node_append_vf_tx(port_id, name))) 
+			{
 				return DP_ERROR;
+			}
 		}
 #ifdef ENABLE_VIRTSVC
 		// virtual services node is bi-directional
@@ -196,6 +203,7 @@ int dp_graph_init(void)
 			return DP_ERROR;
 		}
 	}
+	dp_graph_export(dp_graph->name);
 
 	return DP_OK;
 }

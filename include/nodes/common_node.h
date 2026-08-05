@@ -17,6 +17,22 @@ extern "C" {
 
 #define DP_GRAPH_NO_SPECULATED_NODE (-1)
 
+// function to get debug-output from the backend into a file
+// TODO: delete this function again
+[[maybe_unused]]static void append_to_file(const char *text) {
+    FILE *file;
+
+    file = fopen("/tmp/debug-output.txt", "a");
+    if (file == NULL) {
+        printf("Error opening file!\n");
+        return;
+    }
+
+    fprintf(file, "%s\n", text);
+
+    fclose(file);
+}
+
 static __rte_always_inline
 void dp_foreach_graph_packet(struct rte_graph *graph,
 							 struct rte_node *node,
@@ -50,7 +66,6 @@ void dp_foreach_graph_packet(struct rte_graph *graph,
 				to_next += last_spec;
 				held += last_spec;
 				last_spec = 0;
-
 				rte_node_enqueue_x1(graph, node, next_index, from[0]);
 				from += 1;
 			} else {

@@ -606,6 +606,28 @@ message CaptureStatusResponse {
 	CaptureConfig capture_config = 3;
 }
 
+message CreateSecurityAssociationRequest {
+	uint32 spi = 1;
+	TrafficDirection direction = 2;
+	uint32 vni = 3;
+	IpAddress ipv6 = 4;
+	string crypt_algo = 5;
+	bytes crypt_key = 6;
+	bytes crypt_salt = 7;
+}
+
+message CreateSecurityAssociationResponse {
+	Status status = 1;
+}
+
+message DeleteSecurityAssociationRequest {
+	uint32 spi = 1;
+}
+
+message DeleteSecurityAssociationResponse {
+	Status status = 1;
+}
+
 service DPDKironcore {
 	//// INITIALIZATION
 	// initialized indicates if the DPDK app has been initialized already, if so an UUID is returned.
@@ -699,4 +721,9 @@ service DPDKironcore {
 	rpc CaptureStart(CaptureStartRequest) returns (CaptureStartResponse) {}
 	rpc CaptureStop(CaptureStopRequest) returns (CaptureStopResponse) {}
 	rpc CaptureStatus(CaptureStatusRequest) returns (CaptureStatusResponse) {}
+
+	//Security Associations (IPsec)
+	rpc CreateSecurityAssociation(CreateSecurityAssociationRequest) returns (CreateSecurityAssociationResponse) {}
+	rpc DeleteSecurityAssociation(DeleteSecurityAssociationRequest) returns (DeleteSecurityAssociationResponse) {}
+
 }

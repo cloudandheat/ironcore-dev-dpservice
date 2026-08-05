@@ -13,15 +13,16 @@
 #include "rte_flow/dp_rte_flow.h"
 
 #define NEXT_NODES(NEXT) \
+	NEXT(IPIP_ENCAP_NEXT_IPSEC_ENCRYPT, "ipsec_encrypt") \
 	NEXT(IPIP_ENCAP_NEXT_CLS, "cls")
 DP_NODE_REGISTER_NOINIT(IPIP_ENCAP, ipip_encap, NEXT_NODES);
 
-static uint16_t next_tx_index[DP_MAX_PORTS];
+// static uint16_t next_tx_index[DP_MAX_PORTS];
 
-int ipip_encap_node_append_pf_tx(uint16_t port_id, const char *tx_node_name)
-{
-	return dp_node_append_pf_tx(DP_NODE_GET_SELF(ipip_encap), next_tx_index, port_id, tx_node_name);
-}
+// int ipip_encap_node_append_pf_tx(uint16_t port_id, const char *tx_node_name)
+// {
+//        return dp_node_append_pf_tx(DP_NODE_GET_SELF(ipip_encap), next_tx_index, port_id, tx_node_name);
+// }
 
 static __rte_always_inline rte_edge_t get_next_index(struct rte_node *node, struct rte_mbuf *m)
 {
@@ -41,6 +42,7 @@ static __rte_always_inline rte_edge_t get_next_index(struct rte_node *node, stru
 		packet_type = RTE_PTYPE_L3_IPV6 | RTE_PTYPE_TUNNEL_IP | RTE_PTYPE_INNER_L3_IPV6 | RTE_PTYPE_L2_ETHER;
 	} else {
 		DPNODE_LOG_WARNING(node, "Invalid tunnel type", DP_LOG_VALUE(df->l3_type));
+		append_to_file("IPIP_ENCAP_NEXT_DROP");
 		return IPIP_ENCAP_NEXT_DROP;
 	}
 
@@ -52,6 +54,7 @@ static __rte_always_inline rte_edge_t get_next_index(struct rte_node *node, stru
 	ether_hdr = (struct rte_ether_hdr *)rte_pktmbuf_prepend(m, sizeof(struct rte_ether_hdr) + sizeof(struct rte_ipv6_hdr));
 	if (unlikely(!ether_hdr)) {
 		DPNODE_LOG_WARNING(node, "No space in mbuf for IPv6 header");
+		append_to_file("IPIP_ENCAP_NEXT_DROP");
 		return IPIP_ENCAP_NEXT_DROP;
 	}
 
@@ -65,8 +68,11 @@ static __rte_always_inline rte_edge_t get_next_index(struct rte_node *node, stru
 	if (df->nat_type == DP_LB_RECIRC)
 		// store the original ipv6 dst address in the packet
 		dp_set_src_ipv6(ipv6_hdr, &df->tun_info.ul_src_addr6);
-	else
+	else{
 		dp_set_src_ipv6(ipv6_hdr, dp_get_port_ul_ipv6(dp_get_in_port(m)));
+		//is this valid to not have to lookup the src address from the header in the next node?
+		dp_copy_ipv6(&df->tun_info.ul_src_addr6, dp_get_src_ipv6(ipv6_hdr)); 
+	}
 
 	dp_set_dst_ipv6(ipv6_hdr, &df->tun_info.ul_dst_addr6);
 	ipv6_hdr->proto = df->tun_info.proto_id;
@@ -77,10 +83,13 @@ static __rte_always_inline rte_edge_t get_next_index(struct rte_node *node, stru
 
 	if (df->nat_type == DP_LB_RECIRC) {
 		dp_get_pkt_mark(m)->flags.is_recirc = true;
+		append_to_file("IPIP_ENCAP_NEXT_CLS");
 		return IPIP_ENCAP_NEXT_CLS;
 	}
 
-	return next_tx_index[df->nxt_hop];
+	append_to_file("ipip_encap processing finished");
+	return IPIP_ENCAP_NEXT_IPSEC_ENCRYPT;
+	// return next_tx_index[df->nxt_hop];
 }
 
 static uint16_t ipip_encap_node_process(struct rte_graph *graph,
@@ -88,6 +97,10 @@ static uint16_t ipip_encap_node_process(struct rte_graph *graph,
 										 void **objs,
 										 uint16_t nb_objs)
 {
-	dp_foreach_graph_packet(graph, node, objs, nb_objs, DP_GRAPH_NO_SPECULATED_NODE, get_next_index);
+	dp_foreach_graph_packet(graph, node, objs, nb_objs, IPIP_ENCAP_NEXT_IPSEC_ENCRYPT, get_next_index);
+
+	char buffer[12];
+    snprintf(buffer, sizeof(buffer), "%d", nb_objs);
+	append_to_file(buffer);
 	return nb_objs;
 }

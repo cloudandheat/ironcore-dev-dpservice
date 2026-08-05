@@ -654,6 +654,58 @@ type CaptureGetStatusSpec struct {
 	Interfaces      []CaptureInterface `json:"interfaces,omitempty"`
 }
 
+// Security Association section
+type SecurityAssociation struct {
+	TypeMeta                `json:",inline"`
+	SecurityAssociationMeta `json:"metadata"`
+	Spec                    SecurityAssociationSpec `json:"spec"`
+	Status                  Status                  `json:"status"`
+}
+
+type SecurityAssociationMeta struct {
+}
+
+func (m *SecurityAssociationMeta) GetName() string {
+	return "Create Security Association"
+}
+
+func (m *SecurityAssociation) GetStatus() Status {
+	return m.Status
+}
+
+type SecurityAssociationSpec struct {
+	SPI       uint32      `json:"spi"`
+	Direction string      `json:"direction"` //let outgoing be 1 (true) and incomine be 0 (false)
+	VNI       uint32      `json:"vni"`
+	IPv6      *netip.Addr `json:"ipv6_address"`
+	CryptAlgo string      `json:"crypt_algo"`
+	CryptKey  []byte      `json:"crypt_key"`
+	CryptSalt []byte      `json:"crypt_salt"`
+}
+
+// I think this might go
+type Key struct {
+	TypeMeta `json:",inline"`
+	KeyMeta  `json:"metadata"`
+	Spec     KeySpec `json:"spec"`
+	Status   Status  `json:"status"`
+}
+
+type KeyMeta struct {
+}
+
+func (m *Key) GetName() string {
+	return "add key"
+}
+
+func (m *Key) GetStatus() Status {
+	return m.Status
+}
+
+type KeySpec struct {
+	Key []byte `json:"key"`
+}
+
 var (
 	InterfaceKind              = reflect.TypeOf(Interface{}).Name()
 	InterfaceListKind          = reflect.TypeOf(InterfaceList{}).Name()
@@ -678,4 +730,5 @@ var (
 	CaptureStartKind           = reflect.TypeOf(CaptureStart{}).Name()
 	CaptureStopKind            = reflect.TypeOf(CaptureStop{}).Name()
 	CaptureStatusKind          = reflect.TypeOf(CaptureStatus{}).Name()
+	SecurityAssociationKind    = reflect.TypeOf(SecurityAssociation{}).Name()
 )

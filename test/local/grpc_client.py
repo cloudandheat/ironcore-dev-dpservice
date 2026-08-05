@@ -48,7 +48,21 @@ class GrpcClient:
 			raise RuntimeError("dpservice-cli is missing (see meson options: 'enable_tests' or 'build_dpservice_cli')")
 
 	def getClientVersion(self):
-		return subprocess.check_output([self.cmd, '-v']).decode('utf-8').strip()
+		cmd = [self.cmd, '-v']
+		print(f"execute {" ".join(cmd)}")
+
+		result = subprocess.run(
+			cmd,
+			stdout=subprocess.PIPE,
+			stderr=subprocess.PIPE,
+			text=True
+		)
+
+		if result.returncode != 0:
+			print(f"error: {result.stderr}")
+			return RuntimeError(f"dpservice-cli failed with: {result.stderr.strip()}")
+
+		return result.stdout.strip()
 
 	def expect_error(self, errcode):
 		self.expectedError = errcode
@@ -269,3 +283,9 @@ class GrpcClient:
 
 	def resetvni(self, vni):
 		self._call(f"reset vni --vni={vni}")
+
+	def addSA(self, spi, ip, vni, dir, crypt_algo, crypt_key, crypt_salt):
+		self._call(f"create securityAssociation --spi={spi} --vni={vni} --ipv6={ip} --direction={dir} --crypt_algo={crypt_algo} --crypt_key={crypt_key} --crypt_salt={crypt_salt}")
+	
+	def delSA(self, spi):
+		self._call(f"delete securityAssociation --spi={spi}")

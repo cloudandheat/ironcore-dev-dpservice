@@ -69,6 +69,9 @@ type Client interface {
 	CaptureStart(ctx context.Context, capture *api.CaptureStart, ignoredErrors ...[]uint32) (*api.CaptureStart, error)
 	CaptureStop(ctx context.Context, ignoredErrors ...[]uint32) (*api.CaptureStop, error)
 	CaptureStatus(ctx context.Context, ignoredErrors ...[]uint32) (*api.CaptureStatus, error)
+
+	CreateSecurityAssociation(ctx context.Context, sa *api.SecurityAssociation, ignoredErrors ...[]uint32) (*api.SecurityAssociation, error)
+	DeleteSecurityAssociation(ctx context.Context, spi uint32, ignoredErrors ...[]uint32) (*api.SecurityAssociation, error)
 }
 
 type client struct {
@@ -1294,4 +1297,63 @@ func (c *client) CaptureStatus(ctx context.Context, ignoredErrors ...[]uint32) (
 	}
 
 	return capture, nil
+}
+
+func (c *client) CreateSecurityAssociation(ctx context.Context, sa *api.SecurityAssociation, ignoredErrors ...[]uint32) (*api.SecurityAssociation, error) {
+	if sa == nil {
+		return &api.SecurityAssociation{}, fmt.Errorf("error: input sa cannot be nil")
+	}
+	var direction uint8
+	switch strings.ToLower(sa.Spec.Direction) {
+	case "ingress", "0":
+		direction = 0
+		sa.Spec.Direction = "Ingress"
+	case "egress", "1":
+		direction = 1
+		sa.Spec.Direction = "Egress"
+	default:
+		return &api.SecurityAssociation{}, fmt.Errorf("direction can be only: Ingress = 0/Egress = 1")
+	}
+
+	req := dpdkproto.CreateSecurityAssociationRequest{
+		Spi:       sa.Spec.SPI,
+		Direction: dpdkproto.TrafficDirection(direction),
+		Vni:       sa.Spec.VNI,
+		//Ipv6:                   dpdkproto.IpAddress(.),
+		Ipv6:      api.NetIPAddrToProtoIpAddress(sa.Spec.IPv6),
+		CryptAlgo: sa.Spec.CryptAlgo,
+		CryptKey:  sa.Spec.CryptKey,
+		CryptSalt: sa.Spec.CryptSalt,
+	}
+
+	res, err := c.DPDKironcoreClient.CreateSecurityAssociation(ctx, &req)
+	if err != nil {
+		return &api.SecurityAssociation{}, err
+	}
+	retSA := &api.SecurityAssociation{
+		Status: api.ProtoStatusToStatus(res.Status),
+	}
+	if res.GetStatus().GetCode() != 0 {
+		return retSA, errors.GetError(res.Status, ignoredErrors)
+	}
+
+	return retSA, nil
+}
+
+func (c *client) DeleteSecurityAssociation(ctx context.Context, spi uint32, ignoredErrors ...[]uint32) (*api.SecurityAssociation, error) {
+	res, err := c.DPDKironcoreClient.DeleteSecurityAssociation(ctx, &dpdkproto.DeleteSecurityAssociationRequest{
+		Spi: spi,
+	})
+	if err != nil {
+		return &api.SecurityAssociation{}, err
+	}
+	retInterface := &api.SecurityAssociation{
+		TypeMeta:                api.TypeMeta{Kind: api.SecurityAssociationKind},
+		SecurityAssociationMeta: api.SecurityAssociationMeta{},
+		Status:                  api.ProtoStatusToStatus(res.Status),
+	}
+	if res.GetStatus().GetCode() != 0 {
+		return retInterface, errors.GetError(res.Status, ignoredErrors)
+	}
+	return retInterface, nil
 }

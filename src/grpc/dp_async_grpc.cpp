@@ -1253,3 +1253,49 @@ void CaptureStatusCall::ParseReply(struct dpgrpc_reply* reply)
 		reply_.set_allocated_capture_config(capture_config);
 	}
 }
+
+
+const char* CreateSecurityAssociationCall::FillRequest(struct dpgrpc_request* request)
+{
+	
+	request->add_sa.spi = request_.spi();
+	request->add_sa.vni = request_.vni();
+
+	if (!GrpcConv::StrToIpv6(request_.ipv6().address(), &request->add_sa.ip6_addr))
+		return "Can't convert IPv6 Address";
+	
+	if (SNPRINTF_FAILED(request->add_sa.crypt_algo, request_.crypt_algo())){
+		DPGRPC_LOG_WARNING("Invalid Crypto Alogrithm");
+	}
+
+	if(request_.direction() == dpdkironcore::v1::INGRESS){
+		request->add_sa.direction = DP_IPSEC_INGRESS;
+	}else{
+		request->add_sa.direction = DP_IPSEC_EGRESS;
+	}
+
+	std::memcpy(request->add_sa.crypt_key, request_.crypt_key().c_str(), 32);
+	std::memcpy(request->add_sa.crypt_salt, request_.crypt_salt().c_str(),4);
+	
+	return NULL;
+}
+
+void CreateSecurityAssociationCall::ParseReply(struct dpgrpc_reply* reply){
+	//TODO
+	(void) reply;
+	return;
+}
+
+const char* DeleteSecurityAssociationCall::FillRequest(struct dpgrpc_request* request)
+{
+	
+	request->del_sa.spi = request_.spi();
+	return NULL;
+	//what string would I return here?
+}
+
+void DeleteSecurityAssociationCall::ParseReply(struct dpgrpc_reply* reply){
+	//TODO
+	(void) reply;
+	return;
+}

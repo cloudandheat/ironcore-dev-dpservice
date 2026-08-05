@@ -80,6 +80,7 @@ typedef enum {
 	DP_CMD_DEL_FWALL_RULE,
 	DP_CMD_LIST_FWALL_RULE,
 	DP_CMD_GET_VERSION,
+	DP_CMD_ADD_SA,
 } cmd_type;
 
 static char ip6_str[40] = {0};
@@ -194,6 +195,7 @@ static uint32_t priority = 1000;
 #define CMD_LINE_OPT_RESET_VNI		"reset_vni"
 #define CMD_LINE_OPT_GET_VERSION	"getver"
 #define CMD_LINE_OPT_UNDERLAY		"underlay"
+#define CMD_LINE_OPT_ADD_SA			"add_sa"
 
 enum {
 	CMD_LINE_OPT_MIN_NUM = 256,
@@ -265,6 +267,7 @@ enum {
 	CMD_LINE_OPT_FWALL_RULE_ID_NUM,
 	CMD_LINE_OPT_GET_VERSION_NUM,
 	CMD_LINE_OPT_UNDERLAY_NUM,
+	CMD_LINE_OPT_ADD_SA_NUM,
 };
 
 static const struct option lgopts[] = {
@@ -339,6 +342,7 @@ static const struct option lgopts[] = {
 	{CMD_LINE_OPT_FWALL_RULE_ID, 1, 0, CMD_LINE_OPT_FWALL_RULE_ID_NUM},
 	{CMD_LINE_OPT_GET_VERSION, 0, 0, CMD_LINE_OPT_GET_VERSION_NUM},
 	{CMD_LINE_OPT_UNDERLAY, 1, 0, CMD_LINE_OPT_UNDERLAY_NUM},
+	{CMD_LINE_OPT_ADD_SA, 0, 0, CMD_LINE_OPT_ADD_SA_NUM},
 	{NULL, 0, 0, 0},
 };
 
@@ -621,6 +625,9 @@ static int parse_args(int argc, char **argv)
 		case CMD_LINE_OPT_UNDERLAY_NUM:
 			strncpy(underlay_str, optarg, 63);
 			break;
+		case CMD_LINE_OPT_ADD_SA_NUM:
+			command = DP_CMD_ADD_SA;
+			break;
 		default:
 			dp_print_usage(prgname);
 			return -1;
@@ -875,6 +882,15 @@ public:
 			request.set_allocated_rule(rule);
 			CALL_GRPC(CreateFirewallRule, &context, request, &reply);
 			printf("Firewall rule created\n");
+	}
+		void AddSA(){
+		printf("Add SA\n");
+
+		CreateSecurityAssociationRequest request;
+		CreateSecurityAssociationResponse reply;
+		ClientContext context;
+		//TODO - dummy for the moment
+		CALL_GRPC(CreateSecurityAssociation, &context, request, &reply);
 	}
 
 	void DelFirewallRule() {

@@ -191,4 +191,6 @@ CREATE_CALLCLASS(CaptureStart, SingleReplyCall);
 CREATE_CALLCLASS(CaptureStop, SingleReplyCall);
 CREATE_CALLCLASS(CaptureStatus, SingleReplyCall);
 
+CREATE_CALLCLASS(CreateSecurityAssociation, SingleReplyCall);
+CREATE_CALLCLASS(DeleteSecurityAssociation, SingleReplyCall);
 #endif

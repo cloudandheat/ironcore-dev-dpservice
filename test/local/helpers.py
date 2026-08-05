@@ -49,6 +49,9 @@ def request_ip(vm, src_mac=None):
 def is_icmp_pkt(pkt):
 	return ICMP in pkt
 
+def is_esp_pkt(pkt):
+	return ESP in pkt
+
 def is_icmpv6_echo_pkt(pkt):
 	return ICMPv6EchoRequest in pkt
 

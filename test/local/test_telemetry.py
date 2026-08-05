@@ -17,6 +17,7 @@ GRAPH_NODES = (
 	'arp', 'cls', 'conntrack', 'dhcp', 'dhcpv6', 'dnat', 'drop', 'firewall', 'lb', 'packet_relay', 'snat',
 	'ipip_decap', 'ipip_encap', 'ipv4_lookup', 'ipv6_lookup', 'ipv6_nd',
 	'tx-0', 'tx-1', 'tx-2', 'tx-3', 'tx-4', 'tx-5',
+	'ipsec_encrypt', 'ipsec_decrypt'
 )
 HEAP_INFO = ( 'Heap_id', 'Heap_size', 'Alloc_count', 'Free_count', 'Alloc_size', 'Free_size', 'Greatest_free_size' )
 ETHDEV_STATS = (
