@@ -459,7 +459,7 @@ int add_spd_entry(struct dp_spd* spd, struct dp_spd_key* key, struct dp_spd_entr
     rte_memcpy(&spd->spd_entries[idx], entry, sizeof(struct dp_spd_entry)); //write data to matching index in entry array
     if((rte_hash_add_key_data(spd->spd_hashtb, key, &spd->spd_entries[idx])) != 0){
         rte_panic("Could not add entry to spd_hashtb");
-    };
+    }
     printf("Added entry succesfully to position %d in global SPD\n", idx);
 
     //create reverse lookup SPI -> SPD-entry

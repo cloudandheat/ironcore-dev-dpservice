@@ -45,6 +45,10 @@ libgrpc++1.51 \
 libgrpc++-dev \
 libpcap0.8-dev
 
+#ipsec package
+RUN apt-get update && apt-get install -y --no-install-recommends ON \
+libipsec-mb-dev
+
 # Need at least Golang 1.20 which is not part of Debian-12 stable
 # Also, due to recent vulnerabilites, 1.24.13 is installed
 RUN curl -Ls https://golang.org/dl/go1.24.13.linux-${TARGETARCH}.tar.gz | tar xz -C /usr/local/
@@ -135,6 +139,11 @@ python3-scapy \
 # some packages are for some reason part of python3-scapy installation:
 #   g++-12 with 900MB installed size
 #   ipython3 with 264MB installed size
+
+#ipsec package
+RUN apt-get update && apt-get install -y --no-install-recommends ON \
+libipsec-mb-dev
+
 
 WORKDIR /
 COPY --from=testbuilder /workspace/test ./test

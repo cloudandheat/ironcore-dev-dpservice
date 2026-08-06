@@ -8,11 +8,12 @@
 The status of dpservice on this branch is a PoC to show the first integrations of IPsec in the project.  
 It is not tested in a real deployment but only via the scapy tests under `test/local`.  
 There, an `xtratest_ipsec.py` was added that uses the new functionality. `runtest.sh` should also still work.  
-All tests were done in a docker container that can be built and run as shown below.  
-Prerequisites for the container should be the same as for the testing container in the original dpservice repository.
+All tests were done in a docker container based on the image built from `Dockerfile_dev`. It can be built and run as shown further below. 
+Prerequisites for the container should be the same as for the testing container in the original dpservice repository.  
+The `Dockerfile` for the docker tester image described in the [docs](https://github.com/ironcore-dev/dpservice/tree/main/docs/testing#docker) was slightly adjusted and should also still work for executing the new test cases. So using the image built from `Dockerfile_dev` is thus not strictly necessary.
 
 ```
-#build the container
+#build the container image
 docker build -f Dockerfile_dev -t dpservice:dev_poc .
 
 #start the container
