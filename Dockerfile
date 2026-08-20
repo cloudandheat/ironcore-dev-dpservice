@@ -4,7 +4,7 @@ FROM --platform=${TARGETPLATFORM} debian:13-slim AS builder
 ARG TARGETARCH
 ARG DPDK_VER=25.11
 ARG DPDK_BUILDTYPE=release
-ARG DPSERVICE_BUILDTYPE=debug
+ARG DPSERVICE_BUILDTYPE=release
 ARG DPSERVICE_FEATURES=""
 ARG DPSERVICE_VERSION=""
 
@@ -69,7 +69,7 @@ RUN cd $DPDK_DIR \
 && patch -p1 < ../hack/dpdk_25_11_allow_outer_inner_ipip.patch
 
 # Compile DPDK
-RUN cd $DPDK_DIR && meson setup -Dmax_ethports=132 -Dplatform=generic -Ddisable_drivers=common/dpaax,\
+RUN cd $DPDK_DIR && meson setup -Dmax_ethports=132 -Dplatform=native -Ddisable_drivers=common/dpaax,\
 common/cpt,common/iavf,\
 common/octeontx,common/octeontx2,common/cnxk,common/qat,regex/octeontx2,net/cnxk,dma/cnxk,\
 common/sfc_efx,common/auxiliary,common/dpaa,common/fslmc,common/ifpga,common/vdev,common/vmbus,\

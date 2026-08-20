@@ -1,12 +1,13 @@
 name: Build and Publish Docker Image
 
 env:
-  platforms: linux/amd64,linux/arm64
+  platforms: linux/amd64
 
 on:
   push:
     branches:
       - main
+      - build*
     tags:
       - v*
     paths-ignore:
