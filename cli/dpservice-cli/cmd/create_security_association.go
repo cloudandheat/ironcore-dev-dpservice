@@ -22,9 +22,9 @@ func CreateSecurityAssociation(dpdkClientFactory DPDKClientFactory, rendererFact
 	)
 
 	cmd := &cobra.Command{
-		Use:     "securityAssociation <--id> <--ipv4> [<--ipv6>] <--vni> <--device> [<--underlay>] [<--total-meter-rate>] [<--public-meter-rate>]",
+		Use:     "securityAssociation <--spi> <--vni> <--ipv6> <--direction> <--crypt_algo> <--crypt_key> <--crypt_salt>",
 		Short:   "Create a Security Association",
-		Example: "dpservice-cli create securityAssociation --spi=17 --vni=12 --ipv6=fc00:2::64:0:1 --direction=egress --crypt_algo=none --crypt_key=VGhpc0lzQTMyQnl0ZUxvbmdQYXNzd29yZCEhISEhISEK --crypt_salt=U0FMVAo=",
+		Example: "dpservice-cli create securityAssociation --spi=17 --vni=12 --ipv6=fc00:2::64:0:1 --direction=egress --crypt_algo=AES-GCM-256 --crypt_key=VGhpc0lzQTMyQnl0ZUxvbmdQYXNzd29yZCEhISEhISEK --crypt_salt=U0FMVAo=",
 		Aliases: InterfaceAliases,
 		Args:    cobra.ExactArgs(0),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -58,7 +58,7 @@ func (o *CreateSecurityAssociationOptions) AddFlags(fs *pflag.FlagSet) {
 	fs.StringVar(&o.Direction, "direction", o.Direction, "Direction (ingress (0) / egress (1)).")
 	fs.Uint32Var(&o.VNI, "vni", o.VNI, "VNI the Security Association is valid for.")
 	flag.AddrVar(fs, &o.IPv6, "ipv6", o.IPv6, "IPv6 address of source/destination the Security Association is valid for.")
-	fs.StringVar(&o.CryptAlgo, "crypt_algo", o.CryptAlgo, "Cryptographic algorithm to use (currently only AES-GCM-256 and None).")
+	fs.StringVar(&o.CryptAlgo, "crypt_algo", o.CryptAlgo, "Cryptographic algorithm to use (currently only AES-GCM-256).")
 	fs.BytesBase64Var(&o.CryptKey, "crypt_key", o.CryptKey, "Key to use for de/encryption (32 Byte, Base64 encoded)")
 	fs.BytesBase64Var(&o.CryptSalt, "crypt_salt", o.CryptSalt, "Salt to use for de/encryption (4 Byte, Base64 encoded)")
 }

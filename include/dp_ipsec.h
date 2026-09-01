@@ -193,7 +193,7 @@ int check_spi_in_use(uint32_t spi);
 int delete_reverse_lookup_spi_to_spd(uint32_t spi);
 
 
-
+void dp_list_sas(void);
 
 
 //create Security Association (SA) and add to SAD

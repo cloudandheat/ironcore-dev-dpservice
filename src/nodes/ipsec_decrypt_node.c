@@ -38,7 +38,7 @@ static int
 ipsec_decrypt_node_init(__rte_unused const struct rte_graph *graph,
                         struct rte_node *node)
 {
-    if(dp_conf_is_ipsec_ipv6_overlay_enabled() == false){
+    if(dp_conf_is_ipsec_ipv6_underlay_enabled() == false){
         return DP_OK;
     }
      struct crypto_node_ctx *ctx = (struct crypto_node_ctx *)node->ctx;
@@ -69,7 +69,7 @@ ipsec_decrypt_node_init(__rte_unused const struct rte_graph *graph,
 static __rte_always_inline rte_edge_t 
 get_next_index(struct rte_node *node, struct rte_mbuf *m)
 {
-    if(dp_conf_is_ipsec_ipv6_overlay_enabled() == false){
+    if(dp_conf_is_ipsec_ipv6_underlay_enabled() == false){
         return IPSEC_DECRYPT_NEXT_IPIP_DECAP;
     }
     DPS_LOG_INFO("ipsec_decrypt: processing");

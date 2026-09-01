@@ -35,7 +35,7 @@ _OPT_SHOPT_MAX = 255,
 	OPT_NIC_TYPE,
 	OPT_NO_STATS,
 	OPT_ENABLE_IPV6_OVERLAY,
-	OPT_ENABLE_IPSEC_FOR_IPV6_OVERLAY,
+	OPT_ENABLE_IPSEC_FOR_IPV6_UNDERLAY,
 	OPT_NO_OFFLOAD,
 #ifdef ENABLE_PYTEST
 	OPT_GRAPHTRACE_LOGLEVEL,
@@ -74,7 +74,7 @@ static const struct option dp_conf_longopts[] = {
 	{ "nic-type", 1, 0, OPT_NIC_TYPE },
 	{ "no-stats", 0, 0, OPT_NO_STATS },
 	{ "enable-ipv6-overlay", 0, 0, OPT_ENABLE_IPV6_OVERLAY },
-	{ "enable-ipsec-for-ipv6-overlay", 0, 0, OPT_ENABLE_IPSEC_FOR_IPV6_OVERLAY },
+	{ "enable-ipsec-for-ipv6-underlay", 0, 0, OPT_ENABLE_IPSEC_FOR_IPV6_UNDERLAY },
 	{ "no-offload", 0, 0, OPT_NO_OFFLOAD },
 #ifdef ENABLE_PYTEST
 	{ "graphtrace-loglevel", 1, 0, OPT_GRAPHTRACE_LOGLEVEL },
@@ -117,7 +117,7 @@ static int wcmp_perc = 100;
 static enum dp_conf_nic_type nic_type = DP_CONF_NIC_TYPE_MELLANOX;
 static bool stats_enabled = true;
 static bool ipv6_overlay_enabled = false;
-static bool ipsec_ipv6_overlay_enabled = false;
+static bool ipsec_ipv6_underlay_enabled = false;
 static bool offload_enabled = true;
 #ifdef ENABLE_PYTEST
 static int graphtrace_loglevel = 0;
@@ -173,9 +173,9 @@ bool dp_conf_is_ipv6_overlay_enabled(void)
 	return ipv6_overlay_enabled;
 }
 
-bool dp_conf_is_ipsec_ipv6_overlay_enabled(void)
+bool dp_conf_is_ipsec_ipv6_underlay_enabled(void)
 {
-	return ipsec_ipv6_overlay_enabled;
+	return ipsec_ipv6_underlay_enabled;
 }
 
 bool dp_conf_is_offload_enabled(void)
@@ -269,7 +269,7 @@ static inline void dp_argparse_help(const char *progname, FILE *outfile)
 		"     --nic-type=NICTYPE                 NIC type to use: 'mellanox' (default), 'tap' or 'bluefield2'\n"
 		"     --no-stats                         do not print periodic statistics to stdout\n"
 		"     --enable-ipv6-overlay              enable IPv6 overlay addresses\n"
-		"     --enable-ipsec-for-ipv6-overlay    enable ipsec for ipv6 overlay connections\n"
+		"     --enable-ipsec-for-ipv6-underlay   enable ipsec capabilities for ipv6 underlay network encryption\n"
 		"     --no-offload                       disable traffic offloading\n"
 #ifdef ENABLE_PYTEST
 		"     --graphtrace-loglevel=LEVEL        verbosity level of packet traversing the graph framework\n"
@@ -321,8 +321,8 @@ static int dp_conf_parse_arg(int opt, const char *arg)
 		return dp_argparse_store_false(&stats_enabled);
 	case OPT_ENABLE_IPV6_OVERLAY:
 		return dp_argparse_store_true(&ipv6_overlay_enabled);
-	case OPT_ENABLE_IPSEC_FOR_IPV6_OVERLAY:
-		return dp_argparse_store_true(&ipsec_ipv6_overlay_enabled);
+	case OPT_ENABLE_IPSEC_FOR_IPV6_UNDERLAY:
+		return dp_argparse_store_true(&ipsec_ipv6_underlay_enabled);
 	case OPT_NO_OFFLOAD:
 		return dp_argparse_store_false(&offload_enabled);
 #ifdef ENABLE_PYTEST

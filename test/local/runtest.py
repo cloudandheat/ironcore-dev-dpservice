@@ -24,7 +24,7 @@ class TestSuite:
 
 
 def queryDpService(dpservice, arg):
-	cmd = [dpservice, '--no-pci', '--no-huge', '--vdev=crypto_aesni_mb0', '--', arg]
+	cmd = [dpservice, '--no-pci', '--no-huge', '--', arg]
 	print(f"execute {" ".join(cmd)}")
 	result = subprocess.run(
 		cmd,

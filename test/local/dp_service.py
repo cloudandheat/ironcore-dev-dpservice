@@ -102,7 +102,7 @@ class DpService:
 						 f' --tcp-virtsvc="{virtsvc_tcp_virtual_ip},{virtsvc_tcp_virtual_port},{virtsvc_tcp_svc_ipv6},{virtsvc_tcp_svc_port}"')
 		if self.ipsec:
 			print("doing ipsec")
-			self.cmd += ' --enable-ipsec-for-ipv6-overlay'
+			self.cmd += ' --enable-ipsec-for-ipv6-underlay'
 
 	def get_cmd(self):
 		return self.cmd

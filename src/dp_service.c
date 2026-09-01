@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <errno.h>
+#include <fcntl.h>
 #include <rte_ipsec_sad.h>
 #include <rte_mempool.h>
 #include <rte_memzone.h>
-#include <fcntl.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -236,18 +236,14 @@ static void free_interfaces(void)
 }
 
 static int init_ipsec(void){
-	if(dp_conf_is_ipsec_ipv6_overlay_enabled()){
-		if(dp_conf_is_ipv6_overlay_enabled() == false){
-			//TODO - confusion, ipsec config has wrong name, should be UNDERLAY and has no connection
-			DPS_LOG_WARNING("Running IPSec Overlay encryption without enabled overlay.");
-		}
+	if(dp_conf_is_ipsec_ipv6_underlay_enabled()){
 		return dp_ipsec_init();
 	}
 	return DP_OK;
 }
 
 static int fini_ipsec(void){
-	if(dp_conf_is_ipsec_ipv6_overlay_enabled()){
+	if(dp_conf_is_ipsec_ipv6_underlay_enabled()){
 		return dp_ipsec_fini();
 	}
 	return DP_OK;
@@ -278,7 +274,7 @@ static int run_service(void)
 {
 	int result;
 
-	if(dp_conf_is_ipsec_ipv6_overlay_enabled()){
+	if(dp_conf_is_ipsec_ipv6_underlay_enabled()){
 		printf("\n\npostparse - with ipsec\n\n");
 	}else{
 		printf("\n\npostparse - without ipsec\n\n");

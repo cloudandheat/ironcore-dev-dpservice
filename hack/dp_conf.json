@@ -99,9 +99,9 @@
     },
     {
       "shopt:": "ipsec",
-      "lgopt": "enable-ipsec-for-ipv6-overlay",
-      "help": "enable ipsec for ipv6 overlay connections",
-      "var": "ipsec_ipv6_overlay_enabled",
+      "lgopt": "enable-ipsec-for-ipv6-underlay",
+      "help": "enable ipsec capabilities for ipv6 underlay network encryption",
+      "var": "ipsec_ipv6_underlay_enabled",
       "type": "bool",
       "default": "false"
     },

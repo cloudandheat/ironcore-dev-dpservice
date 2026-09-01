@@ -1315,13 +1315,20 @@ func (c *client) CreateSecurityAssociation(ctx context.Context, sa *api.Security
 		return &api.SecurityAssociation{}, fmt.Errorf("direction can be only: Ingress = 0/Egress = 1")
 	}
 
+	var crypt_algo string
+	switch strings.ToLower(sa.Spec.CryptAlgo) {
+	case "aes-gcm-256":
+		crypt_algo = strings.ToLower(sa.Spec.CryptAlgo)
+	default:
+		return &api.SecurityAssociation{}, fmt.Errorf("Supported crypto_algos: AES-GCM-256")
+	}
+
 	req := dpdkproto.CreateSecurityAssociationRequest{
 		Spi:       sa.Spec.SPI,
 		Direction: dpdkproto.TrafficDirection(direction),
 		Vni:       sa.Spec.VNI,
-		//Ipv6:                   dpdkproto.IpAddress(.),
 		Ipv6:      api.NetIPAddrToProtoIpAddress(sa.Spec.IPv6),
-		CryptAlgo: sa.Spec.CryptAlgo,
+		CryptAlgo: crypt_algo,
 		CryptKey:  sa.Spec.CryptKey,
 		CryptSalt: sa.Spec.CryptSalt,
 	}

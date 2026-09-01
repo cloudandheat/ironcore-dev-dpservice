@@ -548,3 +548,14 @@ void dp_ipsec_initalize_dbs(struct global_crypto_ctx *global_ctx){
     global_spd.spd_entries = dp_spd_entries;
     global_ctx->spd = &global_spd;
 }
+
+void dp_list_sas(void){
+    struct dp_spd_key *key = NULL;
+    struct dp_spd_entry *entry = NULL;
+    uint32_t next_ptr = 0;
+    while(rte_hash_iterate(dp_spd_hashtb, (void*) &key, (void*) &entry, &next_ptr) != -ENOENT){
+        print_spd_key_info(key);
+        printf("SPI: %d\n", entry->spi);
+    }
+    return;
+}

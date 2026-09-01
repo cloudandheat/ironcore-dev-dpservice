@@ -33,7 +33,7 @@ static int
 ipsec_encrypt_node_init(__rte_unused const struct rte_graph *graph,
                         struct rte_node *node)
 {
-    if(dp_conf_is_ipsec_ipv6_overlay_enabled() == false){
+    if(dp_conf_is_ipsec_ipv6_underlay_enabled() == false){
         return DP_OK;
     }
     append_to_file("ipsec_encrypt_node_init");
@@ -65,7 +65,7 @@ static __rte_always_inline rte_edge_t
 get_next_index(struct rte_node *node, struct rte_mbuf *m)
 {   
     struct dp_flow *df = dp_get_flow_ptr(m);
-    if(dp_conf_is_ipsec_ipv6_overlay_enabled() == false){        
+    if(dp_conf_is_ipsec_ipv6_underlay_enabled() == false){        
         return next_tx_index[df->nxt_hop];
     }
     DPS_LOG_INFO("ipsec_encrypt: processing");

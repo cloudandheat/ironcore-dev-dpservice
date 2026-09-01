@@ -10,14 +10,38 @@ from helpers import *
 from grpc_client import GrpcClient
 from base64 import b64encode
 from time import sleep
+from conftest import _dp_service
+
+@pytest.fixture(scope="function")
+def dp_service(request, build_path, port_redundancy, fast_flow_timeout, ha_mode, sync_setup):
+	return _dp_service(request, build_path, port_redundancy, fast_flow_timeout, secondary=False, ha=ha_mode)
+
+@pytest.fixture(scope="function")
+def prepare_ifaces(request, dp_service, grpc_client):
+	if request.config.getoption("--attach"):
+		dp_service.attach(grpc_client)
+		return
+	conf.ifaces.reload()
+	print("---- Interfaces init -----")
+	dp_service.init_ifaces(grpc_client)
+	print("--------------------------")
+
+@pytest.fixture(scope="function")
+def prepare_ipv4(prepare_ifaces):
+	print("-------- IPs init --------")
+	request_ip(VM1)
+	request_ip(VM2)
+	request_ip(VM3)
+	print("--------------------------")
+	return prepare_ifaces
 
 #SA infos
 SA_vni=0 #why?
 SA_SPI_dps_in=4711
 SA_SPI_dps_out=4712
 SA_algo="AES-GCM-256"
-key = b'ABCDEFGHIJKLMBBBBBBBBBBBBBBBBBBB'
-salt = b'ABCD'
+key = b'BBBBBFBBBBBBBBBBBBBBBBBBBBBBBBBB'
+salt = b'BBZB'
 
 #TODO - this should use the buildpath and nothing hardcoded
 grpc_client = GrpcClient("../../build")
@@ -101,17 +125,17 @@ def test_unencrypted_to_encrypted(prepare_ipv4):
 	create_sa(SA_SPI_dps_in, neigh_vni1_ul_ipv6, SA_vni, "INGRESS", SA_algo, key, salt)
 	create_sa(SA_SPI_dps_out, neigh_vni1_ul_ipv6, SA_vni, "EGRESS", SA_algo, key, salt)
 	send_ipv4_icmp(f"{neigh_vni1_ov_ip_prefix}.102", PF0.tap, ipv4_in_ipv6_icmp_responder_encrypted, VM1.ul_ipv6)
-	#cleanup - till the thing gets reinited per test
-	del_sa(SA_SPI_dps_in)
-	del_sa(SA_SPI_dps_out)
+	#cleanup - till the things gets reinited
+	#del_sa(SA_SPI_dps_in)
+	#del_sa(SA_SPI_dps_out)
 
 def test_ipv4_in_ipv6_encrypted(prepare_ipv4, port_redundancy):
 	create_sa(SA_SPI_dps_in, neigh_vni1_ul_ipv6, SA_vni, "INGRESS", SA_algo, key, salt)
 	create_sa(SA_SPI_dps_out, neigh_vni1_ul_ipv6, SA_vni, "EGRESS", SA_algo, key, salt)
 	#the two lines that are commented out need to be there when the tests don't build on each other any longer
 	send_ipv4_icmp(f"{neigh_vni1_ov_ip_prefix}.102", PF0.tap, ipv4_in_ipv6_icmp_responder_encrypted, VM1.ul_ipv6)
-	del_sa(SA_SPI_dps_in)
-	del_sa(SA_SPI_dps_out)
+	#del_sa(SA_SPI_dps_in)
+	#del_sa(SA_SPI_dps_out)
 
 
 def test_sa_rotation_simple(prepare_ipv4):
@@ -133,7 +157,10 @@ def test_sa_rotation_simple(prepare_ipv4):
 Test To-Do List:
 - tests depend on being executed one after another
 	- needs reinit of dpservice or delete function
-	- they should generally not be independent from one another to loose the cleanup operations
+	- they should generally not be independent from one another...should they?
+- some sort of ensurance that mapping from spd hashmap idx to spd entry array holds
+	- i.e. that we can't come in the situation that the idx of the hashmap changes somehow
+	- either implement check for it or find matching part of docs that state it...rather implement check anyway
 
 def test_key_rotation_during_send(prepare_ipv4, port_redundancy):
 	- as test_sa_rotation_simple but while packages are being sent
